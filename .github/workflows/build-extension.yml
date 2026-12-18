@@ -46,8 +46,10 @@ jobs:
 
       - name: Extract tag version
         id: extract_version
+        env:
+          TAG_INPUT: ${{ inputs.tag_version }}
         run: |
-          TAG_VERSION=${{ inputs.tag_version }}
+          TAG_VERSION="$TAG_INPUT"
           TAG_VERSION=${TAG_VERSION#v}  # Remove the 'v' prefix
           echo "TAG_VERSION: $TAG_VERSION"
           echo "TAG_VERSION=$TAG_VERSION" >> $GITHUB_ENV
@@ -58,8 +60,10 @@ jobs:
           mv package.tmp.json package.json
 
       - name: Verify debugger artifact
+        env:
+          OS_TARGET: ${{ inputs.os_target }}
         run: |
-          echo "Verifying downloaded debugger for ${{ inputs.os_target }}..."
+          echo "Verifying downloaded debugger for $OS_TARGET..."
           ls -lah dist/debugger/
           test -f dist/debugger/server.js || { echo "❌ Missing server.js"; exit 1; }
           test -d dist/debugger/frontend || { echo "❌ Missing frontend"; exit 1; }
@@ -78,7 +82,7 @@ jobs:
             exit 1
           fi
 
-          echo "✅ Debugger artifact verified for ${{ inputs.os_target }}"
+          echo "✅ Debugger artifact verified for $OS_TARGET"
 
       - name: Build JavaScript extension
         run: |
@@ -89,8 +93,10 @@ jobs:
           pnpm exec vsce ls --no-dependencies
 
       - name: Package extension
+        env:
+          OS_TARGET: ${{ inputs.os_target }}
         run: |
-          pnpm exec vsce package --no-dependencies --target ${{ inputs.os_target }}
+          pnpm exec vsce package --no-dependencies --target "$OS_TARGET"
           FILENAME=$(ls *.vsix)
           echo "VSIX_FILENAME=$FILENAME" >> $GITHUB_ENV
 
@@ -118,5 +124,8 @@ jobs:
             secret/project_fastedge/vscode_marketplace publish_token | PUBLISH_TOKEN ;
 
       - name: Publish extension to VS Marketplace
+        env:
+          PUBLISH_TOKEN: ${{ steps.secrets.outputs.PUBLISH_TOKEN }}
+          OS_TARGET: ${{ inputs.os_target }}
         run: |
-          pnpm exec vsce publish --no-dependencies --target ${{ inputs.os_target }} --pat ${{ steps.secrets.outputs.PUBLISH_TOKEN }}
+          pnpm exec vsce publish --no-dependencies --target "$OS_TARGET" --pat "$PUBLISH_TOKEN"

@@ -28,9 +28,11 @@ jobs:
     steps:
       - name: Validate release tag
         id: determine-tag
+        env:
+          TAG_INPUT: ${{ github.event.inputs.tag_version }}
         run: |
-          if [ -n "${{ github.event.inputs.tag_version }}" ]; then
-            TAG_VERSION="${{ github.event.inputs.tag_version }}"
+          if [ -n "$TAG_INPUT" ]; then
+            TAG_VERSION="$TAG_INPUT"
           else
             TAG_VERSION=${GITHUB_REF#refs/tags/}
           fi
