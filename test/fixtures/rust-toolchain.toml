@@ -1,0 +1,6 @@
+# Rust for the fixtures below (rust-app-cdn has its own, nearer pin). CI installs it with
+# `rustup toolchain install`, so a new Rust release never changes what the tests build.
+[toolchain]
+channel = "1.99.0"
+targets = ["wasm32-wasip1", "wasm32-wasip2"]
+profile = "minimal"
