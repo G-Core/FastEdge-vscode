@@ -9,6 +9,9 @@ on:
         type: string
         default: "latest"
 
+permissions:
+  contents: read
+
 jobs:
   # Job 1: Download debugger ONCE
   download-debugger:
@@ -18,20 +21,27 @@ jobs:
     steps:
       - name: Determine debugger version
         id: determine-version
+        env:
+          DEBUGGER_VERSION: ${{ inputs.debugger_version }}
         run: |
-          if [ "${{ inputs.debugger_version }}" == "latest" ] || [ -z "${{ inputs.debugger_version }}" ]; then
+          if [ "$DEBUGGER_VERSION" == "latest" ] || [ -z "$DEBUGGER_VERSION" ]; then
             echo "Fetching latest debugger release version..."
             LATEST_VERSION=$(curl -s https://api.github.com/repos/G-Core/fastedge-test/releases/latest | jq -r .tag_name)
             echo "Latest debugger version is $LATEST_VERSION"
             echo "version=$LATEST_VERSION" >> $GITHUB_OUTPUT
           else
-            echo "Using specified version ${{ inputs.debugger_version }}"
-            echo "version=${{ inputs.debugger_version }}" >> $GITHUB_OUTPUT
+            if [[ ! "$DEBUGGER_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "Invalid debugger version: $DEBUGGER_VERSION"
+              exit 1
+            fi
+            echo "Using specified version $DEBUGGER_VERSION"
+            echo "version=$DEBUGGER_VERSION" >> $GITHUB_OUTPUT
           fi
 
       - name: Download debugger release
+        env:
+          VERSION: ${{ steps.determine-version.outputs.version }}
         run: |
-          VERSION="${{ steps.determine-version.outputs.version }}"
           echo "Downloading fastedge-debugger version $VERSION"
           curl -L -o fastedge-debugger.zip \
             https://github.com/G-Core/fastedge-test/releases/download/$VERSION/fastedge-debugger.zip
@@ -43,7 +53,7 @@ jobs:
           sha256sum -c fastedge-debugger.zip.sha256
 
       - name: Upload raw debugger artifact (all platforms)
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: fastedge-debugger-raw
           retention-days: 1
@@ -65,7 +75,7 @@ jobs:
 
     steps:
       - name: Download raw debugger artifact
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
         with:
           name: fastedge-debugger-raw
 
@@ -122,6 +132,8 @@ jobs:
           chmod +x ${{ matrix.binary_to_keep }}
 
       - name: Create combined metadata file
+        env:
+          DEBUGGER_VERSION: ${{ needs.download-debugger.outputs.version }}
         run: |
           cd debugger-extracted/dist
 
@@ -137,7 +149,7 @@ jobs:
           # Create combined metadata with all versions
           cat > debugger-metadata.json <<EOF
           {
-            "fastedge_debugger_version": "${{ needs.download-debugger.outputs.version }}",
+            "fastedge_debugger_version": "$DEBUGGER_VERSION",
             "fastedge_run_version": "$FASTEDGE_RUN_VERSION",
             "platform": "${{ matrix.os_target }}"
           }
@@ -162,7 +174,7 @@ jobs:
           echo "✅ Exactly 1 binary present"
 
       - name: Upload platform-specific debugger artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: fastedge-debugger-${{ matrix.os_target }}-artifact
           retention-days: 1
