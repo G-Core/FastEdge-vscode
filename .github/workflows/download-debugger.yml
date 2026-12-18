@@ -9,6 +9,9 @@ on:
         type: string
         default: "latest"
 
+permissions:
+  contents: read
+
 jobs:
   # Job 1: Download debugger ONCE
   download-debugger:
