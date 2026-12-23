@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   check_tags:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-24.04
     outputs:
       has_release_tag: ${{ steps.determine-tag.outputs.has_tag }}
 

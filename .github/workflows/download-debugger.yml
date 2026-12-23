@@ -15,7 +15,7 @@ permissions:
 jobs:
   # Job 1: Download debugger ONCE
   download-debugger:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.determine-version.outputs.version }}
     steps:
@@ -61,7 +61,7 @@ jobs:
 
   # Job 2: Filter for each platform (parallel matrix job)
   filter-for-platforms:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-24.04
     needs: download-debugger
     strategy:
       matrix:
