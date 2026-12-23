@@ -28,7 +28,7 @@ the rest need a reader.
   workflow reads is deleted.
 - **C7 Over-broad tokens** *(partly linted)*. `permissions:` are the least each workflow
   or job needs, with read-only or none as the default; checkouts set
-  `persist-credentials: false`. No workflow names a retired secret store.
+  `persist-credentials: false`. No workflow uses Vault: secrets come from GitHub environments.
 - **C8 Runner and repository settings** *(not lintable)*. Self-hosted runner groups must
   not accept public repositories. Checked in the organisation settings, not in this tree.
 
