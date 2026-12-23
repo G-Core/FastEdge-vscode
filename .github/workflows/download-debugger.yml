@@ -15,7 +15,7 @@ permissions:
 jobs:
   # Job 1: Download debugger ONCE
   download-debugger:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.determine-version.outputs.version }}
     steps:
@@ -28,14 +28,14 @@ jobs:
             echo "Fetching latest debugger release version..."
             LATEST_VERSION=$(curl -s https://api.github.com/repos/G-Core/fastedge-test/releases/latest | jq -r .tag_name)
             echo "Latest debugger version is $LATEST_VERSION"
-            echo "version=$LATEST_VERSION" >> $GITHUB_OUTPUT
+            echo "version=$LATEST_VERSION" >> "$GITHUB_OUTPUT"
           else
             if [[ ! "$DEBUGGER_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
               echo "Invalid debugger version: $DEBUGGER_VERSION"
               exit 1
             fi
             echo "Using specified version $DEBUGGER_VERSION"
-            echo "version=$DEBUGGER_VERSION" >> $GITHUB_OUTPUT
+            echo "version=$DEBUGGER_VERSION" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download debugger release
@@ -44,9 +44,9 @@ jobs:
         run: |
           echo "Downloading fastedge-debugger version $VERSION"
           curl -L -o fastedge-debugger.zip \
-            https://github.com/G-Core/fastedge-test/releases/download/$VERSION/fastedge-debugger.zip
+            "https://github.com/G-Core/fastedge-test/releases/download/$VERSION/fastedge-debugger.zip"
           curl -L -o fastedge-debugger.zip.sha256 \
-            https://github.com/G-Core/fastedge-test/releases/download/$VERSION/fastedge-debugger.zip.sha256
+            "https://github.com/G-Core/fastedge-test/releases/download/$VERSION/fastedge-debugger.zip.sha256"
 
       - name: Verify checksum
         run: |
@@ -61,7 +61,7 @@ jobs:
 
   # Job 2: Filter for each platform (parallel matrix job)
   filter-for-platforms:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-latest
     needs: download-debugger
     strategy:
       matrix:
