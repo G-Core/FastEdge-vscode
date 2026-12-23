@@ -347,6 +347,7 @@ FastEdge-vscode/
 - Follow the patterns established here
 - Update context files in this repo's context/ folder
 - Keep documentation focused on the extension itself
+- Check every change to `.github/**` or the lock file against `SECURITY-REVIEW.md`
 
 ---
 
