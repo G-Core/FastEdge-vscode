@@ -16,12 +16,12 @@ on:
         required: true
         default: ""
 
-permissions:
-  contents: write # Required to create releases and push tags
+permissions: {}
 
 jobs:
   check_tags:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-latest
+    permissions: {}
     outputs:
       has_release_tag: ${{ steps.determine-tag.outputs.has_tag }}
 
@@ -40,45 +40,53 @@ jobs:
             echo "Invalid tag format: $TAG_VERSION"
             exit 1
           fi
-          echo "has_tag=true" >> $GITHUB_OUTPUT
+          echo "has_tag=true" >> "$GITHUB_OUTPUT"
           echo "Determined release tag: $TAG_VERSION"
 
   download_and_filter_debugger:
     uses: ./.github/workflows/download-debugger.yml
     needs: [check_tags]
+    permissions:
+      contents: read
     if: ${{ needs.check_tags.outputs.has_release_tag == 'true' }}
     with:
       debugger_version: ${{ inputs.debugger_version }}
 
   build_linux_extension:
     uses: ./.github/workflows/build-extension.yml
+    permissions:
+      contents: write # uploads the .vsix to the release
     needs: ["check_tags", "download_and_filter_debugger"]
     if: ${{ needs.check_tags.outputs.has_release_tag == 'true' }}
     with:
       os_target: linux-x64
       os_name: ubuntu-latest
       tag_version: ${{ github.event.inputs.tag_version || github.ref_name }}
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+    # A called workflow sees its environment's secrets (PUBLISH_TOKEN) only when the caller passes `inherit`.
+    secrets: inherit # zizmor: ignore[secrets-inherit] environment secrets reach a called workflow only this way
 
   build_darwin_extension:
     uses: ./.github/workflows/build-extension.yml
-    needs: ["build_linux_extension"]
+    permissions:
+      contents: write # uploads the .vsix to the release
+    needs: ["check_tags", "build_linux_extension"]
     if: ${{ needs.check_tags.outputs.has_release_tag == 'true' }}
     with:
       os_target: darwin-arm64
       os_name: macos-latest
       tag_version: ${{ github.event.inputs.tag_version || github.ref_name }}
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+    # A called workflow sees its environment's secrets (PUBLISH_TOKEN) only when the caller passes `inherit`.
+    secrets: inherit # zizmor: ignore[secrets-inherit] environment secrets reach a called workflow only this way
 
   build_windows_extension:
     uses: ./.github/workflows/build-extension.yml
-    needs: ["build_darwin_extension"]
+    permissions:
+      contents: write # uploads the .vsix to the release
+    needs: ["check_tags", "build_darwin_extension"]
     if: ${{ needs.check_tags.outputs.has_release_tag == 'true' }}
     with:
       os_target: win32-x64
       os_name: windows-latest
       tag_version: ${{ github.event.inputs.tag_version || github.ref_name }}
-    secrets:
-      VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+    # A called workflow sees its environment's secrets (PUBLISH_TOKEN) only when the caller passes `inherit`.
+    secrets: inherit # zizmor: ignore[secrets-inherit] environment secrets reach a called workflow only this way

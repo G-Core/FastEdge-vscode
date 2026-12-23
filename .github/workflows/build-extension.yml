@@ -15,28 +15,24 @@ on:
         description: "tag version" # vsCode tag version e.g. v0.1.5
         required: true
         type: string
-    secrets:
-      VAULT_TOKEN:
-        required: true
 
 permissions:
   contents: write # Required to create releases and push tags
 
 jobs:
   build_extension:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
+    runs-on: ubuntu-latest
+    # Holds PUBLISH_TOKEN (the Marketplace token); deployments only from v* tags and main.
+    environment: marketplace
 
     steps:
       - name: Checkout this repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node Environment
         uses: ./.github/setup-node
-
-      - name: Clean stale artifacts from previous runs
-        run: |
-          rm -rf dist/debugger
-          rm -f *.vsix *.vsix.sha256
 
       - name: Download debugger artifact for target platform
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
@@ -52,7 +48,7 @@ jobs:
           TAG_VERSION="$TAG_INPUT"
           TAG_VERSION=${TAG_VERSION#v}  # Remove the 'v' prefix
           echo "TAG_VERSION: $TAG_VERSION"
-          echo "TAG_VERSION=$TAG_VERSION" >> $GITHUB_ENV
+          echo "TAG_VERSION=$TAG_VERSION" >> "$GITHUB_ENV"
 
       - name: Update package.json version
         run: |
@@ -97,35 +93,34 @@ jobs:
           OS_TARGET: ${{ inputs.os_target }}
         run: |
           pnpm exec vsce package --no-dependencies --target "$OS_TARGET"
-          FILENAME=$(ls *.vsix)
-          echo "VSIX_FILENAME=$FILENAME" >> $GITHUB_ENV
+          FILENAME=$(ls ./*.vsix)
+          echo "VSIX_FILENAME=${FILENAME#./}" >> "$GITHUB_ENV"
 
       - name: Create SHA256 checksum
         run: |
-          shasum -a 256 $VSIX_FILENAME > $VSIX_FILENAME.sha256
-          echo "ASSET=$VSIX_FILENAME" >> $GITHUB_ENV
-          echo "ASSET_SUM=$VSIX_FILENAME.sha256" >> $GITHUB_ENV
+          shasum -a 256 "$VSIX_FILENAME" > "$VSIX_FILENAME.sha256"
+          echo "ASSET=$VSIX_FILENAME" >> "$GITHUB_ENV"
+          echo "ASSET_SUM=$VSIX_FILENAME.sha256" >> "$GITHUB_ENV"
 
       - name: Upload release archive
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          tag_name: ${{ inputs.tag_version }} # Explicitly provide the tag version
-          files: |
-            ${{ env.ASSET }}
-            ${{ env.ASSET_SUM }}
-
-      - name: Import Personal Access Token
-        uses: hashicorp/vault-action@4c06c5ccf5c0761b6029f56cfb1dcf5565918a3b # v3.4.0
-        id: secrets
-        with:
-          url: https://puppet-vault.gc.onl
-          token: ${{ secrets.VAULT_TOKEN }}
-          secrets: |
-            secret/project_fastedge/vscode_marketplace publish_token | PUBLISH_TOKEN ;
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag_version }}
+        run: |
+          # The first platform build creates the release (and the tag, on a manual run, at this
+          # commit); the others add their files. Rerunnable: existing files are replaced.
+          files=("$ASSET" "$ASSET_SUM")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" "${files[@]}"
+          fi
 
       - name: Publish extension to VS Marketplace
         env:
-          PUBLISH_TOKEN: ${{ steps.secrets.outputs.PUBLISH_TOKEN }}
+          # vsce reads the token from VSCE_PAT, so it is never on a command line.
+          VSCE_PAT: ${{ secrets.PUBLISH_TOKEN }}
           OS_TARGET: ${{ inputs.os_target }}
         run: |
-          pnpm exec vsce publish --no-dependencies --target "$OS_TARGET" --pat "$PUBLISH_TOKEN"
+          pnpm exec vsce publish --no-dependencies --target "$OS_TARGET"
