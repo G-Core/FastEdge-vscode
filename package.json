@@ -162,16 +162,16 @@
     ]
   },
   "devDependencies": {
-    "@types/node": "^25.9.13",
+    "@types/node": "^26.6.12",
     "@types/vscode": "~1.106.0",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "eslint": "^9.39.5",
-    "typescript": "^5.9.3",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "eslint": "^10.17.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1",
