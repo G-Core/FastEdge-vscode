@@ -3,3 +3,8 @@ rules:
   # Style only: local actions are referenced as ./.github/<action>, which is safe.
   self-repository:
     disable: true
+  # The Marketplace's token-free publishing (Microsoft Entra ID, vsce --azure-credential) needs an
+  # Azure identity this project does not have yet; until then the token is an environment secret.
+  use-trusted-publishing:
+    ignore:
+      - build-extension.yml
