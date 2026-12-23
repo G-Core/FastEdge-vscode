@@ -7,8 +7,7 @@ permissions:
 # processes without a shell, so how a process starts differs per OS — that
 # cannot be verified on Linux alone, and the unit tests mock spawn entirely.
 #
-# GitHub-hosted runners (not the self-hosted Ubuntu pool) so macOS and Windows
-# are actually exercised.
+# GitHub-hosted runners, so macOS and Windows are actually exercised.
 
 on:
   push:
@@ -28,6 +27,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node Environment
         uses: ./.github/setup-node
@@ -51,6 +52,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       - name: Setup Node Environment
         uses: ./.github/setup-node
@@ -83,3 +86,22 @@ jobs:
 
       - name: Integration tests (real builds)
         run: pnpm run test:integration
+
+  # The release build without publishing: a dependency update that breaks the bundle or
+  # vsce packaging fails here, not at release time.
+  package:
+    name: Build and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node Environment
+        uses: ./.github/setup-node
+
+      - name: Build JavaScript extension
+        run: pnpm run build
+
+      - name: Package extension
+        run: pnpm exec vsce package --no-dependencies --target linux-x64
